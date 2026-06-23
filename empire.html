@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Board</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#000;
+  --bg2:#1c1c1e;
+  --bg3:#2c2c2e;
+  --bg4:#3a3a3c;
+  --sep:rgba(84,84,88,.55);
+  --sep2:rgba(84,84,88,.28);
+  --txt:#fff;
+  --txt2:rgba(235,235,245,.6);
+  --txt3:rgba(235,235,245,.25);
+  --r:12px;
+  --rl:18px;
+}
+html,body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased;}
+button{font-family:inherit;cursor:pointer;}
+textarea,input,select{font-family:inherit;}
+
+/* ── VIEWS ── */
+.view{display:none;flex-direction:column;min-height:100vh;}
+.view.active{display:flex;}
+
+/* ──────────────────────────────────────────
+   BOARD VIEW
+────────────────────────────────────────── */
+.board-hdr{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  padding:56px 24px 0;
+}
+.board-hdr-left{}
+.board-hdr h1{font-size:34px;font-weight:700;letter-spacing:-.5px;}
+.board-hdr-sub{font-size:13px;color:var(--txt2);margin-top:3px;}
+
+.board-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(290px,1fr));
+  gap:10px;padding:20px 24px 0;
+}
+
+.proj-card{
+  background:var(--bg2);border-radius:var(--rl);padding:20px;
+  cursor:pointer;transition:background .12s,transform .12s;
+  -webkit-tap-highlight-color:transparent;
+}
+.proj-card:hover{background:#252527;}
+.proj-card:active{transform:scale(.975);}
+
+.proj-num{font-size:10px;font-weight:600;color:var(--txt3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;}
+.proj-name-txt{font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px;}
+
+.proj-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.stage-pill{
+  font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+  padding:4px 10px;border-radius:99px;border:1px solid var(--sep);color:var(--txt2);
+}
+.stage-pill.complete{background:#fff;color:#000;border-color:#fff;}
+.task-meta-txt{font-size:12px;color:var(--txt2);}
+
+.mini-bar-bg{background:var(--bg4);border-radius:99px;height:3px;overflow:hidden;}
+.mini-bar-fill{height:100%;background:#fff;border-radius:99px;transition:width .4s;}
+
+.add-proj-card{
+  background:transparent;border:1.5px dashed var(--sep);border-radius:var(--rl);
+  min-height:110px;display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:500;color:var(--txt3);cursor:pointer;
+  transition:border-color .15s,color .15s;
+}
+.add-proj-card:hover{border-color:rgba(235,235,245,.4);color:var(--txt2);}
+
+.stats-row{display:flex;padding:28px 24px 40px;gap:0;}
+.stat{flex:1;}
+.stat-val{font-size:28px;font-weight:700;}
+.stat-lbl{font-size:11px;color:var(--txt3);text-transform:uppercase;letter-spacing:.08em;margin-top:2px;}
+
+/* ──────────────────────────────────────────
+   PROJECT VIEW
+────────────────────────────────────────── */
+.proj-hdr{
+  display:flex;align-items:center;gap:10px;
+  padding:16px 16px;border-bottom:1px solid var(--sep2);
+  min-height:60px;
+}
+.back-btn{
+  background:var(--bg3);border:none;color:var(--txt);
+  font-size:14px;font-weight:500;padding:7px 14px;
+  border-radius:99px;white-space:nowrap;display:flex;align-items:center;gap:4px;
+  transition:background .12s;
+}
+.back-btn:hover{background:var(--bg4);}
+
+.proj-hdr-name{
+  flex:1;font-size:17px;font-weight:600;
+  cursor:pointer;padding:4px 8px;border-radius:8px;
+  transition:background .12s;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0;
+}
+.proj-hdr-name:hover{background:var(--bg3);}
+.proj-hdr-inp{
+  flex:1;background:var(--bg3);border:none;color:var(--txt);
+  font-size:17px;font-weight:600;padding:4px 10px;border-radius:8px;outline:none;min-width:0;
+}
+
+/* Stage strip */
+.stage-strip{
+  display:flex;align-items:center;
+  padding:12px 20px;border-bottom:1px solid var(--sep2);
+  overflow-x:auto;scrollbar-width:none;gap:0;
+}
+.stage-strip::-webkit-scrollbar{display:none;}
+.s-conn{width:18px;height:1px;background:var(--sep);flex-shrink:0;}
+.s-conn.on{background:#fff;}
+.s-btn{
+  display:flex;align-items:center;gap:5px;padding:5px 11px;border-radius:99px;
+  border:1px solid transparent;background:none;color:var(--txt2);
+  font-size:12px;font-weight:500;white-space:nowrap;transition:all .12s;flex-shrink:0;
+}
+.s-btn:hover{background:var(--bg3);}
+.s-btn.on{background:#fff;color:#000;border-color:#fff;}
+.s-btn.past{color:var(--txt);}
+.s-dot{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.6;}
+.s-btn.on .s-dot,.s-btn.past .s-dot{opacity:1;}
+
+/* Kanban */
+.kanban-wrap{display:flex;flex:1;overflow:hidden;position:relative;}
+.kanban{
+  display:flex;flex:1;gap:10px;padding:18px;
+  overflow-x:auto;scrollbar-width:none;align-items:flex-start;
+}
+.kanban::-webkit-scrollbar{display:none;}
+
+.col{flex:0 0 270px;display:flex;flex-direction:column;gap:8px;}
+.col-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 2px 10px;border-bottom:1px solid var(--sep2);
+}
+.col-title{font-size:11px;font-weight:600;color:var(--txt2);text-transform:uppercase;letter-spacing:.1em;}
+.col-count{font-size:11px;color:var(--txt3);font-weight:500;}
+.col-tasks{display:flex;flex-direction:column;gap:8px;}
+
+.task-card{
+  background:var(--bg2);border-radius:var(--r);padding:14px 15px;
+  cursor:pointer;transition:background .12s,transform .1s;
+  border:1px solid transparent;-webkit-tap-highlight-color:transparent;
+}
+.task-card:hover{background:#252527;}
+.task-card:active{transform:scale(.97);}
+.task-card.sel{border-color:rgba(255,255,255,.2);background:var(--bg3);}
+
+.tc-title{font-size:14px;font-weight:500;line-height:1.35;margin-bottom:10px;}
+.tc-foot{display:flex;align-items:center;justify-content:space-between;}
+.tc-chk{font-size:11px;color:var(--txt2);}
+.tc-pct{font-size:11px;color:var(--txt3);}
+
+.mini-dots{display:flex;gap:3px;flex-wrap:wrap;margin-top:7px;}
+.mini-dot{width:12px;height:12px;border-radius:3px;background:var(--bg4);}
+.mini-dot.ok{background:#fff;}
+
+.add-task-btn{
+  display:flex;align-items:center;gap:5px;padding:9px 2px;
+  color:var(--txt3);font-size:13px;font-weight:500;
+  border:none;background:none;transition:color .12s;
+}
+.add-task-btn:hover{color:var(--txt2);}
+
+.col-empty{font-size:12px;color:var(--txt3);padding:4px 2px;}
+
+/* ──────────────────────────────────────────
+   TASK PANEL
+────────────────────────────────────────── */
+.task-panel{
+  width:0;overflow:hidden;transition:width .3s cubic-bezier(.4,0,.2,1);
+  border-left:1px solid transparent;background:var(--bg2);
+  display:flex;flex-direction:column;flex-shrink:0;
+}
+.task-panel.open{width:370px;border-left-color:var(--sep2);overflow-y:auto;}
+
+.p-inner{width:370px;display:flex;flex-direction:column;padding:18px 18px 40px;min-height:100%;}
+
+.p-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.p-status{
+  background:var(--bg3);border:none;color:var(--txt);
+  font-size:11px;font-weight:600;letter-spacing:.06em;
+  padding:6px 12px;border-radius:99px;outline:none;
+  -webkit-appearance:none;appearance:none;cursor:pointer;
+}
+.p-close{
+  width:28px;height:28px;border-radius:50%;background:var(--bg3);border:none;
+  color:var(--txt2);font-size:13px;display:flex;align-items:center;justify-content:center;
+  transition:background .12s;
+}
+.p-close:hover{background:var(--bg4);color:var(--txt);}
+
+.p-title{
+  width:100%;background:none;border:none;color:var(--txt);
+  font-size:19px;font-weight:600;line-height:1.3;outline:none;
+  resize:none;margin-bottom:4px;
+}
+
+.sec-lbl{
+  font-size:10px;font-weight:600;color:var(--txt3);
+  text-transform:uppercase;letter-spacing:.12em;
+  margin-top:22px;margin-bottom:10px;
+}
+
+/* Progress in panel */
+.p-prog-bg{background:var(--bg4);border-radius:99px;height:4px;overflow:hidden;}
+.p-prog-fill{height:100%;background:#fff;border-radius:99px;transition:width .35s;}
+.p-prog-lbl{font-size:11px;color:var(--txt2);text-align:right;margin-top:5px;}
+
+/* Checklist */
+.check-list{display:flex;flex-direction:column;gap:4px;}
+.c-item{
+  display:flex;align-items:center;gap:10px;padding:8px 8px;
+  border-radius:8px;transition:background .1s;cursor:pointer;
+}
+.c-item:hover{background:var(--bg3);}
+.c-box{
+  width:20px;height:20px;border-radius:6px;border:1.5px solid var(--sep);
+  flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:#000;transition:all .15s;
+}
+.c-item.done .c-box{background:#fff;border-color:#fff;}
+.c-item.done .c-txt{text-decoration:line-through;color:var(--txt3);}
+.c-txt{font-size:14px;flex:1;line-height:1.3;}
+.c-del{background:none;border:none;color:var(--txt3);font-size:12px;opacity:0;transition:opacity .12s;padding:2px 4px;}
+.c-item:hover .c-del{opacity:1;}
+.c-item.done .c-del{opacity:.6;}
+
+.add-c-row{display:flex;gap:7px;margin-top:6px;}
+.add-c-inp{
+  flex:1;background:var(--bg3);border:none;color:var(--txt);
+  font-size:13px;padding:8px 12px;border-radius:8px;outline:none;
+}
+.add-c-inp:focus{background:var(--bg4);}
+.add-c-inp::placeholder{color:var(--txt3);}
+.sm-btn{
+  background:var(--bg3);border:none;color:var(--txt);
+  font-size:13px;font-weight:500;padding:8px 13px;border-radius:8px;
+  white-space:nowrap;transition:background .12s;
+}
+.sm-btn:hover{background:var(--bg4);}
+
+/* Notes */
+.notes-ta{
+  width:100%;background:var(--bg3);border:none;color:var(--txt);
+  font-size:14px;line-height:1.6;padding:12px;border-radius:10px;
+  outline:none;resize:none;min-height:80px;
+}
+.notes-ta::placeholder{color:var(--txt3);}
+.notes-ta:focus{background:var(--bg4);}
+
+/* Claude chat */
+.chat-wrap{
+  display:flex;flex-direction:column;gap:8px;
+  max-height:280px;overflow-y:auto;padding-right:2px;margin-bottom:8px;
+}
+.chat-wrap::-webkit-scrollbar{width:3px;}
+.chat-wrap::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px;}
+
+.cm{padding:10px 13px;border-radius:14px;font-size:13px;line-height:1.55;max-width:93%;}
+.cm.u{background:#fff;color:#000;align-self:flex-end;border-bottom-right-radius:4px;margin-left:auto;}
+.cm.a{background:var(--bg3);color:var(--txt);align-self:flex-start;border-bottom-left-radius:4px;}
+.cm.thinking{color:var(--txt3);font-size:12px;font-style:italic;background:none;padding:2px 0;}
+
+.chat-inp-row{display:flex;gap:8px;align-items:flex-end;}
+.chat-inp{
+  flex:1;background:var(--bg3);border:none;color:var(--txt);
+  font-size:14px;padding:10px 14px;border-radius:20px;outline:none;
+  resize:none;max-height:100px;line-height:1.4;
+}
+.chat-inp:focus{background:var(--bg4);}
+.chat-inp::placeholder{color:var(--txt3);}
+.send-btn{
+  width:36px;height:36px;background:#fff;border:none;color:#000;
+  border-radius:50%;font-size:16px;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:opacity .12s;
+}
+.send-btn:hover{opacity:.85;}
+.send-btn:disabled{opacity:.25;cursor:not-allowed;}
+
+.no-key-box{
+  background:var(--bg3);border-radius:10px;padding:14px;
+  font-size:13px;color:var(--txt2);text-align:center;line-height:1.6;
+}
+.no-key-box a{color:#fff;text-decoration:underline;cursor:pointer;}
+
+.del-task-btn{
+  background:rgba(255,69,58,.1);border:none;color:#ff453a;
+  font-size:14px;font-weight:500;padding:11px;border-radius:10px;
+  text-align:center;transition:background .12s;width:100%;margin-top:16px;
+}
+.del-task-btn:hover{background:rgba(255,69,58,.2);}
+
+/* ──────────────────────────────────────────
+   MODALS / SHEETS
+────────────────────────────────────────── */
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.65);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  z-index:400;display:flex;align-items:flex-end;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.overlay.open{opacity:1;pointer-events:all;}
+.sheet{
+  background:var(--bg2);border-radius:22px 22px 0 0;padding:12px 24px 40px;
+  width:100%;max-width:520px;
+  transform:translateY(24px);transition:transform .25s cubic-bezier(.4,0,.2,1);
+}
+.overlay.open .sheet{transform:translateY(0);}
+.sh-handle{width:36px;height:4px;background:var(--bg4);border-radius:99px;margin:0 auto 20px;}
+.sh h2{font-size:20px;font-weight:700;margin-bottom:5px;}
+.sh p{font-size:14px;color:var(--txt2);margin-bottom:20px;line-height:1.5;}
+.sh-inp{
+  width:100%;background:var(--bg3);border:none;color:var(--txt);
+  font-size:16px;padding:14px 16px;border-radius:12px;outline:none;margin-bottom:10px;
+}
+.sh-inp:focus{background:var(--bg4);}
+.sh-inp::placeholder{color:var(--txt3);}
+.sh-btn{
+  width:100%;background:#fff;color:#000;border:none;
+  font-size:16px;font-weight:600;padding:15px;border-radius:14px;margin-bottom:10px;
+  transition:opacity .12s;
+}
+.sh-btn:hover{opacity:.88;}
+.sh-btn-ghost{
+  width:100%;background:var(--bg3);color:var(--txt);border:none;
+  font-size:16px;font-weight:500;padding:15px;border-radius:14px;transition:background .12s;
+}
+.sh-btn-ghost:hover{background:var(--bg4);}
+
+/* Settings icon */
+.icon-circle{
+  width:34px;height:34px;border-radius:50%;background:var(--bg3);border:none;
+  color:var(--txt2);font-size:17px;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:background .12s;
+}
+.icon-circle:hover{background:var(--bg4);color:var(--txt);}
+
+/* Scrollbar global */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px;}
+
+/* mobile tweaks */
+@media(max-width:700px){
+  .task-panel.open{
+    position:fixed;inset:0;width:100%!important;z-index:200;
+    overflow-y:auto;border-radius:20px 20px 0 0;border:none;
+  }
+  .p-inner{width:100%;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ════════════ BOARD VIEW ════════════ -->
+  <div id="vBoard" class="view active">
+    <div class="board-hdr">
+      <div class="board-hdr-left">
+        <h1>Board</h1>
+        <div class="board-hdr-sub" id="bSub">No ventures yet</div>
+      </div>
+      <button class="icon-circle" onclick="openSettings()" title="Settings">⚙</button>
+    </div>
+    <div class="board-grid" id="boardGrid"></div>
+    <div class="stats-row">
+      <div class="stat"><div class="stat-val" id="sTotal">0</div><div class="stat-lbl">Ventures</div></div>
+      <div class="stat"><div class="stat-val" id="sActive">0</div><div class="stat-lbl">Active</div></div>
+      <div class="stat"><div class="stat-val" id="sDone">0</div><div class="stat-lbl">Done</div></div>
+      <div class="stat"><div class="stat-val" id="sTasks">0</div><div class="stat-lbl">Tasks ✓</div></div>
+    </div>
+  </div>
+
+  <!-- ════════════ PROJECT VIEW ════════════ -->
+  <div id="vProj" class="view">
+    <div class="proj-hdr">
+      <button class="back-btn" onclick="goBoard()">← Board</button>
+      <div class="proj-hdr-name" id="projNameEl" onclick="startRenameProj()"></div>
+      <button class="icon-circle" onclick="openSettings()" title="Settings">⚙</button>
+    </div>
+    <div class="stage-strip" id="stageStrip"></div>
+    <div class="kanban-wrap">
+      <div class="kanban" id="kanban">
+        <div class="col">
+          <div class="col-hdr"><span class="col-title">To Do</span><span class="col-count" id="cntTodo">0</span></div>
+          <div class="col-tasks" id="colTodo"></div>
+          <button class="add-task-btn" onclick="openNewTask('todo')">+ Add task</button>
+        </div>
+        <div class="col">
+          <div class="col-hdr"><span class="col-title">In Progress</span><span class="col-count" id="cntDoing">0</span></div>
+          <div class="col-tasks" id="colDoing"></div>
+          <button class="add-task-btn" onclick="openNewTask('doing')">+ Add task</button>
+        </div>
+        <div class="col">
+          <div class="col-hdr"><span class="col-title">Done</span><span class="col-count" id="cntDone">0</span></div>
+          <div class="col-tasks" id="colDone"></div>
+          <button class="add-task-btn" onclick="openNewTask('done')">+ Add task</button>
+        </div>
+      </div>
+      <!-- Task Panel -->
+      <div class="task-panel" id="taskPanel">
+        <div class="p-inner" id="pInner"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: New Project -->
+<div class="overlay" id="mProj" onclick="if(event.target===this)closeModal('mProj')">
+  <div class="sheet sh">
+    <div class="sh-handle"></div>
+    <h2>New Venture</h2>
+    <p>Give it a name and start building.</p>
+    <input class="sh-inp" id="inpProj" placeholder="Business name…" maxlength="50" onkeydown="if(event.key==='Enter')confirmProj()">
+    <button class="sh-btn" onclick="confirmProj()">Add to Board</button>
+    <button class="sh-btn-ghost" onclick="closeModal('mProj')">Cancel</button>
+  </div>
+</div>
+
+<!-- Modal: New Task -->
+<div class="overlay" id="mTask" onclick="if(event.target===this)closeModal('mTask')">
+  <div class="sheet sh">
+    <div class="sh-handle"></div>
+    <h2>New Task</h2>
+    <p>What needs to get done in this venture?</p>
+    <input class="sh-inp" id="inpTask" placeholder="Task title…" maxlength="60" onkeydown="if(event.key==='Enter')confirmTask()">
+    <button class="sh-btn" onclick="confirmTask()">Add Task</button>
+    <button class="sh-btn-ghost" onclick="closeModal('mTask')">Cancel</button>
+  </div>
+</div>
+
+<!-- Modal: Settings -->
+<div class="overlay" id="mSettings" onclick="if(event.target===this)closeModal('mSettings')">
+  <div class="sheet sh">
+    <div class="sh-handle"></div>
+    <h2>Settings</h2>
+    <p>Add your Anthropic API key to unlock Claude AI inside every task. Your key stays in your browser — it's never stored anywhere else.</p>
+    <input class="sh-inp" id="inpKey" placeholder="sk-ant-…" type="password" autocomplete="off" onkeydown="if(event.key==='Enter')saveKey()">
+    <button class="sh-btn" onclick="saveKey()">Save Key</button>
+    <button class="sh-btn-ghost" onclick="closeModal('mSettings')">Cancel</button>
+  </div>
+</div>
+
+<script>
+/* ─────────────────── STATE ─────────────────── */
+const STAGES = ['Idea','Plan','Build','Test','Live','Scale'];
+const STATUSES = ['todo','doing','done'];
+const SK = 'empire_v4';
+
+let ST = { apiKey:'', projects:[] };
+let curProjId = null;
+let curTaskId = null;
+let newTaskSt = 'todo';
+
+function load(){
+  try{ const r=localStorage.getItem(SK); if(r) ST=JSON.parse(r); }catch(e){}
+}
+function save(){ localStorage.setItem(SK,JSON.stringify(ST)); }
+function uid(){ return Math.random().toString(36).slice(2,9)+Date.now().toString(36); }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function proj(id=curProjId){ return ST.projects.find(p=>p.id===id); }
+function task(tid=curTaskId,p=proj()){ return p&&p.tasks.find(t=>t.id===tid); }
+
+/* ─────────────────── BOARD ─────────────────── */
+function renderBoard(){
+  const grid = document.getElementById('boardGrid');
+  grid.innerHTML='';
+
+  ST.projects.forEach((p,i)=>{
+    const total=p.tasks.length;
+    const done=p.tasks.filter(t=>t.status==='done').length;
+    const pct=total?Math.round(done/total*100):0;
+    const card=document.createElement('div');
+    card.className='proj-card';
+    card.innerHTML=`
+      <div class="proj-num">VENTURE ${String(i+1).padStart(2,'0')}</div>
+      <div class="proj-name-txt">${esc(p.name)}</div>
+      <div class="proj-meta">
+        <div class="stage-pill ${p.done?'complete':''}">${p.done?'✓ Complete':STAGES[p.stage]}</div>
+        <div class="task-meta-txt">${done}/${total} tasks</div>
+      </div>
+      <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:${pct}%"></div></div>`;
+    card.onclick=()=>openProj(p.id);
+    grid.appendChild(card);
+  });
+
+  const add=document.createElement('div');
+  add.className='add-proj-card';
+  add.textContent='+ New Venture';
+  add.onclick=()=>openModal('mProj');
+  grid.appendChild(add);
+
+  const total=ST.projects.length;
+  const done=ST.projects.filter(p=>p.done).length;
+  const tdone=ST.projects.reduce((s,p)=>s+p.tasks.filter(t=>t.status==='done').length,0);
+  document.getElementById('sTotal').textContent=total;
+  document.getElementById('sActive').textContent=total-done;
+  document.getElementById('sDone').textContent=done;
+  document.getElementById('sTasks').textContent=tdone;
+  document.getElementById('bSub').textContent=total?`${total} venture${total>1?'s':''} · ${total-done} active`:'Your ventures';
+}
+
+/* ─────────────────── PROJECT ─────────────────── */
+function openProj(id){
+  curProjId=id; curTaskId=null;
+  showView('vProj');
+  renderProj();
+}
+
+function goBoard(){
+  curProjId=null; curTaskId=null;
+  showView('vBoard');
+  renderBoard();
+}
+
+function showView(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function renderProj(){
+  const p=proj(); if(!p) return goBoard();
+  document.getElementById('projNameEl').textContent=p.name;
+
+  /* Stage strip */
+  const strip=document.getElementById('stageStrip');
+  strip.innerHTML=STAGES.map((s,i)=>`
+    ${i>0?`<div class="s-conn ${i<=p.stage?'on':''}"></div>`:''}
+    <button class="s-btn ${i===p.stage?'on':''} ${i<p.stage?'past':''}" onclick="setStage(${i})">
+      <div class="s-dot"></div>${s}
+    </button>`).join('');
+
+  /* Kanban columns */
+  STATUSES.forEach(st=>{
+    const tasks=p.tasks.filter(t=>t.status===st);
+    const cap=st.charAt(0).toUpperCase()+st.slice(1);
+    const colId=`col${cap==='Todo'?'Todo':cap==='Doing'?'Doing':'Done'}`;
+    const cntId=`cnt${cap==='Todo'?'Todo':cap==='Doing'?'Doing':'Done'}`;
+    document.getElementById(cntId).textContent=tasks.length;
+    const col=document.getElementById(colId);
+    col.innerHTML='';
+    if(!tasks.length){ col.innerHTML='<div class="col-empty">Empty</div>'; return; }
+    tasks.forEach(t=>{
+      const tc=t.checklist.length;
+      const td=t.checklist.filter(c=>c.done).length;
+      const pct=tc?Math.round(td/tc*100):0;
+      const dots=t.checklist.slice(0,10).map(c=>`<div class="mini-dot ${c.done?'ok':''}"></div>`).join('');
+      const card=document.createElement('div');
+      card.className=`task-card ${t.id===curTaskId?'sel':''}`;
+      card.innerHTML=`
+        <div class="tc-title">${esc(t.title)}</div>
+        ${tc?`<div class="tc-foot"><div class="tc-chk">${td}/${tc} ✓</div><div class="tc-pct">${pct}%</div></div>
+        <div class="mini-dots">${dots}</div>`:''}`;
+      card.onclick=()=>openPanel(t.id);
+      col.appendChild(card);
+    });
+  });
+
+  if(curTaskId) renderPanel(); else closePanel();
+}
+
+function setStage(i){
+  const p=proj();
+  p.stage=i;
+  p.done=(i===STAGES.length-1);
+  save(); renderProj();
+}
+
+/* ─────────────────── TASK PANEL ─────────────────── */
+function openPanel(tid){
+  curTaskId=tid;
+  document.getElementById('taskPanel').classList.add('open');
+  renderPanel();
+  /* highlight selected card */
+  document.querySelectorAll('.task-card').forEach(el=>el.classList.remove('sel'));
+  const p=proj();
+  STATUSES.forEach(st=>{
+    const cap=st.charAt(0).toUpperCase()+st.slice(1);
+    const colId=`col${cap==='Todo'?'Todo':cap==='Doing'?'Doing':'Done'}`;
+    const col=document.getElementById(colId);
+    const tasks=p.tasks.filter(t=>t.status===st);
+    col&&col.querySelectorAll('.task-card').forEach((el,i)=>{
+      if(tasks[i]?.id===curTaskId) el.classList.add('sel');
+    });
+  });
+}
+
+function closePanel(){
+  curTaskId=null;
+  document.getElementById('taskPanel').classList.remove('open');
+}
+
+function renderPanel(){
+  const p=proj(); const t=task(); if(!t) return closePanel();
+  const tc=t.checklist.length;
+  const td=t.checklist.filter(c=>c.done).length;
+  const pct=tc?Math.round(td/tc*100):0;
+
+  const statusOpts=STATUSES.map(s=>`<option value="${s}" ${t.status===s?'selected':''}>${s==='todo'?'TO DO':s==='doing'?'IN PROGRESS':'DONE'}</option>`).join('');
+  const checks=t.checklist.map((c,i)=>`
+    <div class="c-item ${c.done?'done':''}" onclick="toggleCheck(${i})">
+      <div class="c-box">${c.done?'✓':''}</div>
+      <span class="c-txt">${esc(c.text)}</span>
+      <button class="c-del" onclick="event.stopPropagation();delCheck(${i})">✕</button>
+    </div>`).join('');
+
+  const noKey=!ST.apiKey;
+  const chatHtml=(t.chatHistory||[]).map(m=>`<div class="cm ${m.role==='user'?'u':'a'}">${esc(m.content).replace(/\n/g,'<br>')}</div>`).join('');
+
+  document.getElementById('pInner').innerHTML=`
+    <div class="p-top">
+      <select class="p-status" onchange="changeStatus(this.value)">${statusOpts}</select>
+      <button class="p-close" onclick="closePanel();renderProj()">✕</button>
+    </div>
+
+    <textarea class="p-title" id="pTitle" rows="2" onblur="saveTitle()">${esc(t.title)}</textarea>
+
+    ${tc?`
+    <div class="sec-lbl">Progress</div>
+    <div class="p-prog-bg"><div class="p-prog-fill" style="width:${pct}%"></div></div>
+    <div class="p-prog-lbl">${td} of ${tc} complete — ${pct}%</div>`:''}
+
+    <div class="sec-lbl">Checklist</div>
+    <div class="check-list">${checks||'<div style="font-size:12px;color:var(--txt3);padding:2px 4px">No items yet</div>'}</div>
+    <div class="add-c-row">
+      <input class="add-c-inp" id="cInp" placeholder="Add item…" onkeydown="if(event.key==='Enter')addCheck()">
+      <button class="sm-btn" onclick="addCheck()">Add</button>
+    </div>
+
+    <div class="sec-lbl">Notes</div>
+    <textarea class="notes-ta" id="notesTA" placeholder="Notes, links, ideas…" rows="4" onblur="saveNotes()">${esc(t.notes||'')}</textarea>
+
+    <div class="sec-lbl">Ask Claude</div>
+    ${noKey?`
+      <div class="no-key-box">
+        Add your Anthropic API key in <a onclick="openSettings()">Settings ⚙</a> to get AI help tailored to this task.
+      </div>`:`
+      <div class="chat-wrap" id="chatWrap">
+        ${chatHtml||'<div class="cm thinking">Ask anything about this task…</div>'}
+      </div>
+      <div class="chat-inp-row">
+        <textarea class="chat-inp" id="chatInp" placeholder="Ask Claude…" rows="1"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendChat()">↑</button>
+      </div>`}
+
+    <button class="del-task-btn" onclick="delTask()">Delete Task</button>
+  `;
+
+  const cw=document.getElementById('chatWrap');
+  if(cw) cw.scrollTop=cw.scrollHeight;
+}
+
+/* ─────────────────── PANEL ACTIONS ─────────────────── */
+function saveTitle(){
+  const t=task(); const v=document.getElementById('pTitle')?.value.trim();
+  if(t&&v){t.title=v;save();renderProj();}
+}
+function saveNotes(){
+  const t=task(); const v=document.getElementById('notesTA')?.value;
+  if(t&&v!==undefined){t.notes=v;save();}
+}
+function changeStatus(v){
+  const t=task(); if(!t)return; t.status=v; save(); renderProj();
+}
+function toggleCheck(i){
+  const t=task(); if(!t)return;
+  t.checklist[i].done=!t.checklist[i].done;
+  save(); renderPanel();
+}
+function delCheck(i){
+  const t=task(); if(!t)return;
+  t.checklist.splice(i,1); save(); renderPanel();
+}
+function addCheck(){
+  const inp=document.getElementById('cInp');
+  const v=inp?.value.trim(); if(!v)return;
+  const t=task(); if(!t)return;
+  t.checklist.push({id:uid(),text:v,done:false});
+  save(); renderPanel();
+  setTimeout(()=>document.getElementById('cInp')?.focus(),30);
+}
+function delTask(){
+  if(!confirm('Delete this task?'))return;
+  const p=proj(); p.tasks=p.tasks.filter(t=>t.id!==curTaskId);
+  curTaskId=null; save();
+  document.getElementById('taskPanel').classList.remove('open');
+  renderProj();
+}
+
+/* ─────────────────── CLAUDE ─────────────────── */
+async function sendChat(){
+  const inp=document.getElementById('chatInp');
+  const msg=inp?.value.trim(); if(!msg||!ST.apiKey)return;
+  inp.value='';
+  const p=proj(); const t=task();
+  if(!t.chatHistory)t.chatHistory=[];
+  t.chatHistory.push({role:'user',content:msg});
+  save();
+
+  const btn=document.getElementById('sendBtn');
+  if(btn)btn.disabled=true;
+
+  const cw=document.getElementById('chatWrap');
+  if(cw){
+    const th=document.createElement('div');
+    th.className='cm thinking'; th.id='thinkMsg';
+    th.textContent='Claude is thinking…';
+    cw.appendChild(th); cw.scrollTop=cw.scrollHeight;
+  }
+
+  const sys=`You are a sharp business advisor embedded in a project management tool. Context:
+- Venture: "${p.name}" (Stage: ${STAGES[p.stage]})
+- Task: "${t.title}"
+- Checklist: ${t.checklist.length?t.checklist.map((c,i)=>`${i+1}.[${c.done?'✓':'○'}] ${c.text}`).join(', '):'none'}
+- Notes: "${t.notes||'none'}"
+Be concise, practical, and actionable. No fluff. Short sharp answers.`;
+
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':ST.apiKey,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body:JSON.stringify({
+        model:'claude-sonnet-4-6',
+        max_tokens:800,
+        system:sys,
+        messages:t.chatHistory.map(m=>({role:m.role,content:m.content}))
+      })
+    });
+    const d=await r.json();
+    const reply=d.content?.[0]?.text||'Sorry, something went wrong.';
+    t.chatHistory.push({role:'assistant',content:reply});
+  }catch(e){
+    t.chatHistory.push({role:'assistant',content:'Error reaching Claude. Check your API key in Settings.'});
+  }
+  save(); renderPanel();
+}
+
+/* ─────────────────── RENAME PROJECT ─────────────────── */
+function startRenameProj(){
+  const el=document.getElementById('projNameEl');
+  const inp=document.createElement('input');
+  inp.className='proj-hdr-inp';
+  inp.value=proj()?.name||'';
+  inp.maxLength=50;
+  el.replaceWith(inp); inp.focus(); inp.select();
+  const fin=()=>{
+    const v=inp.value.trim();
+    if(v&&proj()){proj().name=v;save();}
+    renderProj();
+  };
+  inp.addEventListener('blur',fin);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')fin();if(e.key==='Escape')renderProj();});
+}
+
+/* ─────────────────── MODALS ─────────────────── */
+function openModal(id){
+  document.getElementById(id).classList.add('open');
+  const foc={mProj:'inpProj',mTask:'inpTask',mSettings:'inpKey'};
+  if(foc[id]) setTimeout(()=>document.getElementById(foc[id])?.focus(),150);
+  if(id==='mSettings') document.getElementById('inpKey').value=ST.apiKey||'';
+}
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+function confirmProj(){
+  const name=document.getElementById('inpProj').value.trim(); if(!name)return;
+  const p={id:uid(),name,stage:0,done:false,tasks:[],createdAt:Date.now()};
+  ST.projects.push(p); save();
+  document.getElementById('inpProj').value='';
+  closeModal('mProj'); renderBoard(); openProj(p.id);
+}
+
+function openNewTask(st){ newTaskSt=st; openModal('mTask'); }
+
+function confirmTask(){
+  const name=document.getElementById('inpTask').value.trim(); if(!name)return;
+  const t={id:uid(),title:name,status:newTaskSt,checklist:[],notes:'',chatHistory:[],createdAt:Date.now()};
+  const p=proj(); p.tasks.push(t); save();
+  document.getElementById('inpTask').value='';
+  closeModal('mTask'); renderProj(); openPanel(t.id);
+}
+
+function openSettings(){ openModal('mSettings'); }
+
+function saveKey(){
+  ST.apiKey=document.getElementById('inpKey').value.trim();
+  save(); closeModal('mSettings');
+  if(curTaskId) renderPanel();
+}
+
+/* ─────────────────── INIT ─────────────────── */
+load();
+renderBoard();
+</script>
+</body>
+</html>
